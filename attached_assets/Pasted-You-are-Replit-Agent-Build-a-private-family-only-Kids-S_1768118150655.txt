@@ -1,0 +1,172 @@
+You are Replit Agent. Build a private, family-only “Kids Story Generator V1” web app designed specifically for parents to create age-friendly illustrated PDF storybooks for their own children.
+
+This app is primarily intended for twin boys aged ~5–6 years (5 years 9 months), so most logic, language, and defaults should strongly optimize for children under age 7.
+
+PRIMARY GOAL (V1):
+Create a simple, reliable web app that:
+1) Asks parents for child details + theme/problem + interests
+2) Generates a page-by-page children’s story (20–30 pages)
+3) After the story, includes a short “Parent Guidance” section with 1–2 lines explaining how parents themselves can model the behavior shown in the story
+4) Compiles everything into a clean, print-friendly PDF using large, kid-friendly fonts
+
+IMPORTANT CONSTRAINTS:
+- This is NOT a commercial SaaS.
+- No payments, logins, or databases in V1.
+- Focus on calm, warm, emotionally safe stories.
+- Prioritize readability and reliability over fancy layouts.
+- Never overlay text on images.
+- Assume parents will read the story aloud with their children.
+
+TECH STACK:
+- Language: Python
+- Web framework: Flask
+- PDF generation: ReportLab
+- Placeholder illustrations: Pillow (PIL)
+- LLM integration must be model-agnostic:
+  - Allow any high-quality LLM model (OpenAI, Claude, Gemini, etc.)
+  - Use environment variables:
+    - LLM_PROVIDER (e.g., openai, anthropic, gemini, none)
+    - LLM_API_KEY
+    - MODEL_NAME (free choice; not tied to gpt-4o-mini)
+- If LLM fails or is disabled, fall back to deterministic local story generation.
+
+UI REQUIREMENTS:
+Single-page form with:
+1) Child name (required)
+2) Child age (required; numeric; expected 3–7)
+3) Sibling context (checkbox):
+   - “Story involves siblings (brother)”
+4) Theme category (dropdown):
+   - Behavioral guidance (sharing, anger, listening, patience)
+   - Motivation (sports, practice, confidence, trying again)
+   - Imagination & curiosity (space, universe, AI, robots, nature)
+5) Parent’s specific theme/problem (required text)
+   Example: “He gets upset when his brother touches his toys”
+6) Child’s interests/favorite things (optional)
+7) Tone (dropdown):
+   - Gentle & comforting (default)
+   - Encouraging & motivating
+   - Curious & imaginative
+8) Page count (dropdown): 20, 24, 30
+
+Submit button: “Generate Story PDF”
+
+STORY GENERATION REQUIREMENTS:
+
+The story must be generated as structured JSON with this schema:
+
+{
+  "title": "string",
+  "target_age": "string",
+  "core_child_values": ["string"],
+  "pages": [
+    {
+      "page": 1,
+      "text": "1–2 short child-friendly sentences",
+      "image_description": "simple watercolor illustration description"
+    }
+  ],
+  "parent_modeling_notes": [
+    "1–2 short lines explaining how parents can model the behavior",
+    "written for adults, calm and practical"
+  ]
+}
+
+AGE PRIORITY LOGIC:
+- Strongly optimize language and pacing for ages 5–6.
+- Use this internal value mapping:
+
+Age 3–4:
+- sharing, naming feelings, comfort, kindness
+
+Age 5–6 (PRIMARY TARGET):
+- trying again
+- calming the body
+- sharing with siblings
+- listening the first time
+- teamwork and fairness
+
+Age 7–8:
+- empathy, responsibility, confidence
+
+Age 9–10:
+- self-belief, problem-solving, ethics
+
+LANGUAGE RULES (CHILD STORY):
+- Extremely simple English for ages <=6
+- Short sentences (6–10 words)
+- Familiar words only
+- No abstract concepts (e.g., “discipline”, “responsibility”)
+- No lectures, morals, or explicit lessons
+- No fear, shame, punishment, or villains
+
+LANGUAGE RULES (PARENT MODELING NOTES):
+- 1–2 lines only
+- Calm, supportive, practical
+- Focus on adult behavior, not correcting the child
+- Example tone:
+  “When parents stay calm and share first, children learn faster.”
+
+STORY STRUCTURE (MANDATORY):
+1) Introduce child in a safe, familiar setting (often with sibling present)
+2) Show the problem gently (no blame)
+3) Acknowledge child’s feelings
+4) Introduce a gentle guide (toy, animal, parent, inner voice)
+5) Child tries a small step
+6) Small improvement or success
+7) Warm, reassuring ending
+
+PARENT MODELING SECTION (CRITICAL):
+After the story ends, include a dedicated section titled:
+“Note for Parents”
+
+This section should:
+- Contain 2–4 short bullet points
+- Each bullet 1–2 lines max
+- Explain how parents can model the same behavior shown in the story
+- Avoid parenting jargon or theory
+
+PDF REQUIREMENTS:
+- A4 size
+- Cover page:
+  - Title
+  - Target age
+  - Core child values
+  - Line: “A gentle story for growing together”
+- Story pages:
+  - Top ~55%: illustration (placeholder)
+  - Bottom: story text in large font (20–24pt)
+- Parent Notes page(s):
+  - Clear heading
+  - Slightly smaller font (16–18pt)
+- Always produce a valid PDF even if some content is missing
+
+ILLUSTRATIONS (V1):
+- Generate simple watercolor-style placeholder images using Pillow
+- Soft shapes, light background, friendly feel
+- No text inside images
+- Illustration exists only to support reading flow
+
+FALLBACK MODE:
+If no LLM is configured:
+- Generate a deterministic story using templates
+- Still include parent modeling notes
+- Maintain structure and tone
+
+PROJECT STRUCTURE:
+- app.py
+- story_engine.py
+- pdf_engine.py
+- templates/index.html
+- static/style.css
+- requirements.txt
+- README.md explaining setup and usage
+
+QUALITY BAR:
+- Parent should feel supported, not judged
+- Child should feel seen, not corrected
+- PDF should be printable and readable
+- App must run end-to-end on Replit with LLM_PROVIDER=none
+
+DELIVERABLE:
+Create the full working project in the Replit workspace and confirm how to run it.
