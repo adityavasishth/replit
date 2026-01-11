@@ -8,6 +8,75 @@ import PDFDocument from "pdfkit";
 import { batchProcess } from "./replit_integrations/batch";
 import type { StoryContent } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { sendStoryEmail } from "./email";
+
+async function generatePdfBuffer(content: StoryContent): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      const pdfChunks: Buffer[] = [];
+      const doc = new PDFDocument({ size: 'A4', margin: 50 });
+      
+      doc.on('data', (chunk: Buffer) => pdfChunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(pdfChunks)));
+      doc.on('error', reject);
+
+      doc.fontSize(36).font('Helvetica-Bold').text(content.title, { align: 'center' });
+      doc.moveDown(0.5);
+      doc.fontSize(18).font('Helvetica').text(`A story featuring ${content.protagonist_name}`, { align: 'center' });
+      doc.moveDown(2);
+      doc.fontSize(14).text(`Age: ${content.target_age}`, { align: 'center' });
+      doc.moveDown(0.5);
+      doc.fontSize(12).text(content.core_child_values.join(' • '), { align: 'center' });
+      doc.moveDown(3);
+      doc.fontSize(14).font('Helvetica-Oblique').text("A gentle story for growing together", { align: 'center' });
+
+      for (const page of content.pages) {
+        doc.addPage();
+        
+        if (page.imageBase64) {
+          try {
+            const imageBuffer = Buffer.from(page.imageBase64, 'base64');
+            doc.image(imageBuffer, 50, 50, { 
+              fit: [495, 350],
+              align: 'center'
+            });
+          } catch {
+            doc.rect(50, 50, 495, 350).fill('#f0f8ff');
+            doc.fillColor('#666666');
+            doc.fontSize(10).text(`[${page.image_description}]`, 60, 200, { width: 475, align: 'center' });
+          }
+        } else {
+          doc.rect(50, 50, 495, 350).fill('#f0f8ff');
+          doc.fillColor('#666666');
+          doc.fontSize(10).text(`[${page.image_description}]`, 60, 200, { width: 475, align: 'center' });
+        }
+        
+        doc.fillColor('#000000');
+        doc.fontSize(22).font('Helvetica').text(page.text, 50, 430, { 
+          width: 495, 
+          align: 'center',
+          lineGap: 8
+        });
+        
+        doc.fontSize(10).text(`${page.page}`, 0, 780, { align: 'center' });
+      }
+
+      doc.addPage();
+      doc.fontSize(24).font('Helvetica-Bold').text("Note for Parents", { align: 'center' });
+      doc.moveDown(2);
+      doc.fontSize(14).font('Helvetica');
+      
+      content.parent_modeling_notes.forEach((note: string) => {
+        doc.text(`• ${note}`, { indent: 20 });
+        doc.moveDown(1);
+      });
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY || "dummy",
@@ -161,6 +230,33 @@ export async function registerRoutes(
     } catch (err) {
       console.error("PDF generation error:", err);
       res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  app.post(api.stories.sendEmail.path, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { email } = api.stories.sendEmail.input.parse(req.body);
+      
+      const story = await storage.getStory(id);
+      if (!story || !story.storyContent) {
+        return res.status(404).json({ message: "Story not found" });
+      }
+
+      const content = story.storyContent as StoryContent;
+      
+      const pdfBuffer = await generatePdfBuffer(content);
+      await sendStoryEmail(email, content.title, content.protagonist_name, pdfBuffer);
+
+      res.json({ message: "Story sent to your email!" });
+
+    } catch (err) {
+      console.error("Email sending error:", err);
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid email address", field: "email" });
+      } else {
+        res.status(500).json({ message: "Failed to send email. Please try again." });
+      }
     }
   });
 
