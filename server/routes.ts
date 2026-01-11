@@ -20,7 +20,7 @@ async function generateIllustration(description: string): Promise<string> {
     model: "gpt-image-1",
     prompt,
     n: 1,
-    size: "512x512",
+    size: "1024x1024",
   });
   
   return response.data[0]?.b64_json || "";
