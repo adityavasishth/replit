@@ -53,10 +53,9 @@ export async function registerRoutes(
         childName: input.childName,
         childAge: input.childAge,
         hasSibling: input.hasSibling ?? null,
-        themeCategory: input.themeCategory,
+        storyStyle: input.storyStyle ?? "gentle-guidance",
         specificProblem: input.specificProblem,
         interests: input.interests ?? null,
-        tone: input.tone ?? null,
         pageCount: pageCount
       };
       
@@ -168,17 +167,26 @@ export async function registerRoutes(
   return httpServer;
 }
 
+const STORY_STYLES: Record<string, { theme: string; tone: string }> = {
+  "gentle-guidance": { theme: "Behavioral guidance with emotional support", tone: "Gentle & comforting" },
+  "brave-adventure": { theme: "Courage and overcoming fears", tone: "Encouraging & motivating" },
+  "curious-explorer": { theme: "Learning and discovery", tone: "Curious & imaginative" },
+  "playful-lessons": { theme: "Life lessons through fun", tone: "Silly & playful" },
+  "calm-feelings": { theme: "Emotional regulation and mindfulness", tone: "Gentle & soothing" },
+  "kind-heart": { theme: "Kindness, sharing and empathy", tone: "Warm & nurturing" },
+};
+
 async function generateStoryAsync(jobId: string, input: {
   childName: string;
   childAge: number;
   hasSibling: boolean | null;
-  themeCategory: string;
+  storyStyle: string;
   specificProblem: string;
   interests: string | null;
-  tone: string | null;
-  pageCount: number | null;
+  pageCount: number;
 }) {
   const pageCount = input.pageCount || 20;
+  const style = STORY_STYLES[input.storyStyle] || STORY_STYLES["gentle-guidance"];
   
   jobStore.update(jobId, { 
     status: 'generating_text', 
@@ -192,10 +200,10 @@ async function generateStoryAsync(jobId: string, input: {
     Create a completely ORIGINAL story with these parameters:
     - Target Age: ${input.childAge} years old
     - Has Sibling: ${input.hasSibling ? "Yes (include sibling dynamics)" : "No"}
-    - Theme: ${input.themeCategory}
+    - Theme: ${style.theme}
     - Challenge to address: ${input.specificProblem}
     - Child's interests (for inspiration only): ${input.interests || "General adventures"}
-    - Tone: ${input.tone || "Gentle & comforting"}
+    - Tone: ${style.tone}
     - Pages: ${pageCount}
 
     CRITICAL RULES:
