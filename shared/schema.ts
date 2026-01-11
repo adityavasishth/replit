@@ -33,8 +33,19 @@ export type InsertStory = z.infer<typeof insertStorySchema>;
 
 export type StoryContent = {
   title: string;
+  protagonist_name: string;
   target_age: string;
   core_child_values: string[];
   pages: { page: number; text: string; image_description: string; imageBase64?: string }[];
   parent_modeling_notes: string[];
+};
+
+export type JobStatus = {
+  id: string;
+  status: 'generating_text' | 'generating_images' | 'completed' | 'failed';
+  currentStep: number;
+  totalSteps: number;
+  message: string;
+  storyId?: number;
+  error?: string;
 };
