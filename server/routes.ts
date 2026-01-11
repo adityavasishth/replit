@@ -20,7 +20,7 @@ async function generateIllustration(description: string): Promise<string> {
     model: "gpt-image-1",
     prompt,
     n: 1,
-    size: "1024x1024",
+    size: "512x512",
   });
   
   return response.data[0]?.b64_json || "";
@@ -95,7 +95,7 @@ export async function registerRoutes(
             return { ...page, imageBase64: "" };
           }
         },
-        { concurrency: 2, retries: 3 }
+        { concurrency: 4, retries: 3 }
       );
 
       content.pages = pagesWithImages;
