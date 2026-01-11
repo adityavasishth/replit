@@ -2,9 +2,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertStorySchema } from "@shared/schema";
-import { useCreateStory } from "@/hooks/use-stories";
+import { useCreateStory, useJobStatus } from "@/hooks/use-stories";
 import { motion } from "framer-motion";
-import { Loader2, Sparkles, BookOpen, User, Lightbulb } from "lucide-react";
+import { Loader2, Sparkles, BookOpen, User, Lightbulb, Paintbrush, FileText } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -25,8 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 
-// Extend the schema for client-side specifics if needed (e.g. coerce numbers)
 const formSchema = insertStorySchema.extend({
   childAge: z.coerce.number().min(1, "Age must be at least 1").max(12, "Best for ages up to 12"),
   pageCount: z.coerce.number(),
@@ -35,7 +35,8 @@ const formSchema = insertStorySchema.extend({
 type FormValues = z.infer<typeof formSchema>;
 
 export function StoryForm() {
-  const { mutate, isPending } = useCreateStory();
+  const { mutate, isPending, activeJobId, onComplete, onFail } = useCreateStory();
+  const { data: jobStatus } = useJobStatus(activeJobId, onComplete, onFail);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -55,6 +56,10 @@ export function StoryForm() {
     mutate(values);
   }
 
+  const isGenerating = isPending || !!activeJobId;
+  const rawProgress = jobStatus ? Math.round((jobStatus.currentStep / jobStatus.totalSteps) * 100) : 0;
+  const progress = Math.min(100, Math.max(0, rawProgress));
+
   const container = {
     hidden: { opacity: 0 },
     show: {
@@ -71,7 +76,7 @@ export function StoryForm() {
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl shadow-primary/5 border border-white p-6 md:p-10">
+    <div className="w-full max-w-2xl mx-auto bg-white/80 dark:bg-card/80 backdrop-blur-sm rounded-3xl shadow-xl shadow-primary/5 border border-white dark:border-border p-6 md:p-10">
       <Form {...form}>
         <motion.form 
           variants={container}
@@ -92,10 +97,12 @@ export function StoryForm() {
                   <FormControl>
                     <Input 
                       placeholder="e.g. Leo" 
-                      className="h-12 rounded-xl text-lg border-2 border-muted focus-visible:ring-primary/20 focus-visible:border-primary transition-all bg-white" 
+                      className="h-12 rounded-xl text-lg border-2 border-muted focus-visible:ring-primary/20 focus-visible:border-primary transition-all bg-white dark:bg-background" 
+                      data-testid="input-child-name"
                       {...field} 
                     />
                   </FormControl>
+                  <FormDescription className="text-xs ml-1">Used for reference only - story uses a fictional character</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -113,7 +120,8 @@ export function StoryForm() {
                     <Input 
                       type="number" 
                       placeholder="5" 
-                      className="h-12 rounded-xl text-lg border-2 border-muted focus-visible:ring-secondary/20 focus-visible:border-secondary transition-all bg-white" 
+                      className="h-12 rounded-xl text-lg border-2 border-muted focus-visible:ring-secondary/20 focus-visible:border-secondary transition-all bg-white dark:bg-background" 
+                      data-testid="input-child-age"
                       {...field} 
                     />
                   </FormControl>
@@ -129,12 +137,13 @@ export function StoryForm() {
               control={form.control}
               name="hasSibling"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-xl border-2 border-muted p-4 bg-white/50">
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-xl border-2 border-muted p-4 bg-white/50 dark:bg-background/50">
                   <FormControl>
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
                       className="data-[state=checked]:bg-accent data-[state=checked]:border-accent w-6 h-6 rounded-md"
+                      data-testid="checkbox-has-sibling"
                     />
                   </FormControl>
                   <div className="space-y-1 leading-none">
@@ -159,7 +168,7 @@ export function StoryForm() {
                   <FormLabel className="font-heading text-lg">Theme Category</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white text-base">
+                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-theme">
                         <SelectValue placeholder="Select a theme" />
                       </SelectTrigger>
                     </FormControl>
@@ -183,7 +192,7 @@ export function StoryForm() {
                   <FormLabel className="font-heading text-lg">Story Tone</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white text-base">
+                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-tone">
                         <SelectValue placeholder="Select a tone" />
                       </SelectTrigger>
                     </FormControl>
@@ -212,7 +221,8 @@ export function StoryForm() {
                   <FormControl>
                     <Textarea
                       placeholder="e.g. He gets upset when sharing toys, or is afraid of the dark..."
-                      className="min-h-[100px] rounded-xl text-base border-2 border-muted focus-visible:ring-accent/20 focus-visible:border-accent transition-all bg-white resize-none"
+                      className="min-h-[100px] rounded-xl text-base border-2 border-muted focus-visible:ring-accent/20 focus-visible:border-accent transition-all bg-white dark:bg-background resize-none"
+                      data-testid="textarea-problem"
                       {...field}
                     />
                   </FormControl>
@@ -236,7 +246,8 @@ export function StoryForm() {
                     <FormControl>
                       <Input 
                         placeholder="e.g. Dinosaurs, Space, Cats, Trains" 
-                        className="h-12 rounded-xl text-base border-2 border-muted bg-white" 
+                        className="h-12 rounded-xl text-base border-2 border-muted bg-white dark:bg-background" 
+                        data-testid="input-interests"
                         {...field} 
                       />
                     </FormControl>
@@ -254,7 +265,7 @@ export function StoryForm() {
                   <FormLabel className="font-heading text-lg">Length</FormLabel>
                   <Select onValueChange={(val) => field.onChange(parseInt(val))} defaultValue={String(field.value)}>
                     <FormControl>
-                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white text-base">
+                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-page-count">
                         <SelectValue placeholder="Select pages" />
                       </SelectTrigger>
                     </FormControl>
@@ -270,16 +281,39 @@ export function StoryForm() {
             />
           </motion.div>
 
+          {isGenerating && jobStatus && (
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-4 p-6 rounded-2xl bg-gradient-to-r from-primary/5 to-secondary/5 border border-primary/10"
+            >
+              <div className="flex items-center gap-3">
+                {jobStatus.status === 'generating_text' && (
+                  <FileText className="w-5 h-5 text-primary animate-pulse" />
+                )}
+                {jobStatus.status === 'generating_images' && (
+                  <Paintbrush className="w-5 h-5 text-secondary animate-pulse" />
+                )}
+                <span className="font-heading text-lg">{jobStatus.message}</span>
+              </div>
+              <Progress value={progress} className="h-3" data-testid="progress-bar" />
+              <p className="text-sm text-muted-foreground text-center">
+                Step {jobStatus.currentStep} of {jobStatus.totalSteps}
+              </p>
+            </motion.div>
+          )}
+
           <motion.div variants={item} className="pt-4">
             <Button 
               type="submit" 
-              disabled={isPending}
+              disabled={isGenerating}
               className="w-full h-16 text-xl font-heading font-bold rounded-2xl shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/40 hover:-translate-y-1 transition-all duration-300 bg-gradient-to-r from-primary to-primary/80"
+              data-testid="button-submit"
             >
-              {isPending ? (
+              {isGenerating ? (
                 <>
                   <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-                  Writing your story...
+                  Creating your story...
                 </>
               ) : (
                 <>
@@ -290,7 +324,10 @@ export function StoryForm() {
               )}
             </Button>
             <p className="text-center text-sm text-muted-foreground mt-4">
-              This might take up to 30-60 seconds as we craft a custom story.
+              {isGenerating 
+                ? "Please wait while we create custom illustrations for each page." 
+                : "This takes 2-3 minutes as we craft a custom story with illustrations."
+              }
             </p>
           </motion.div>
         </motion.form>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { insertStorySchema, stories } from './schema';
+import type { JobStatus } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -21,16 +22,23 @@ export const api = {
       path: '/api/stories/generate',
       input: insertStorySchema,
       responses: {
-        201: z.custom<typeof stories.$inferSelect>(),
+        202: z.object({ jobId: z.string() }),
         400: errorSchemas.validation,
         500: errorSchemas.internal,
+      },
+    },
+    getJobStatus: {
+      method: 'GET' as const,
+      path: '/api/stories/job/:jobId',
+      responses: {
+        200: z.custom<JobStatus>(),
+        404: errorSchemas.notFound,
       },
     },
     getPdf: {
       method: 'GET' as const,
       path: '/api/stories/:id/pdf',
       responses: {
-        // PDF binary response, strictly typed as void here but handled as stream/buffer
         200: z.any(),
         404: errorSchemas.notFound,
       },

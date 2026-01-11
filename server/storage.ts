@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { stories, type InsertStory, type Story } from "@shared/schema";
+import { stories, type InsertStory, type Story, type JobStatus } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export interface IStorage {
@@ -20,3 +20,34 @@ export class DatabaseStorage implements IStorage {
 }
 
 export const storage = new DatabaseStorage();
+
+const jobs = new Map<string, JobStatus>();
+
+export const jobStore = {
+  create(id: string, totalSteps: number): JobStatus {
+    const job: JobStatus = {
+      id,
+      status: 'generating_text',
+      currentStep: 0,
+      totalSteps,
+      message: 'Starting story generation...'
+    };
+    jobs.set(id, job);
+    return job;
+  },
+  
+  get(id: string): JobStatus | undefined {
+    return jobs.get(id);
+  },
+  
+  update(id: string, updates: Partial<JobStatus>): void {
+    const job = jobs.get(id);
+    if (job) {
+      Object.assign(job, updates);
+    }
+  },
+  
+  delete(id: string): void {
+    jobs.delete(id);
+  }
+};
