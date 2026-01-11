@@ -16,7 +16,7 @@ export const stories = pgTable("stories", {
     title: string;
     target_age: string;
     core_child_values: string[];
-    pages: { page: number; text: string; image_description: string }[];
+    pages: { page: number; text: string; image_description: string; imageBase64?: string }[];
     parent_modeling_notes: string[];
   }>(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -25,8 +25,16 @@ export const stories = pgTable("stories", {
 export const insertStorySchema = createInsertSchema(stories).omit({ 
   id: true, 
   createdAt: true,
-  storyContent: true // content is generated server-side
+  storyContent: true
 });
 
 export type Story = typeof stories.$inferSelect;
 export type InsertStory = z.infer<typeof insertStorySchema>;
+
+export type StoryContent = {
+  title: string;
+  target_age: string;
+  core_child_values: string[];
+  pages: { page: number; text: string; image_description: string; imageBase64?: string }[];
+  parent_modeling_notes: string[];
+};
