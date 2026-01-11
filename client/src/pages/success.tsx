@@ -1,14 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { getStoryPdfUrl } from "@/hooks/use-stories";
+import { apiRequest } from "@/lib/queryClient";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
-import { Download, RefreshCw, CheckCircle2, Heart } from "lucide-react";
+import { Download, RefreshCw, CheckCircle2, Heart, Mail, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Success() {
   const [match, params] = useRoute("/story/:id/ready");
   const storyId = params ? parseInt(params.id) : 0;
+  const [email, setEmail] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const { toast } = useToast();
+
+  const handleSendEmail = async () => {
+    if (!email.trim()) {
+      toast({ title: "Please enter your email", variant: "destructive" });
+      return;
+    }
+    
+    setIsSending(true);
+    try {
+      await apiRequest("POST", `/api/stories/${storyId}/email`, { email });
+      setEmailSent(true);
+      toast({ title: "Story sent to your email!" });
+    } catch (err) {
+      toast({ title: "Failed to send email. Please try again.", variant: "destructive" });
+    } finally {
+      setIsSending(false);
+    }
+  };
 
   useEffect(() => {
     // Fire confetti on mount
@@ -80,13 +105,56 @@ export default function Success() {
             rel="noopener noreferrer"
             className="block w-full"
           >
-            <Button className="w-full h-14 text-lg font-heading font-bold rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">
+            <Button className="w-full h-14 text-lg font-heading font-bold rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all" data-testid="button-download-pdf">
               <Download className="mr-2 w-5 h-5" /> Download PDF
             </Button>
           </a>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-muted" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
+
+          {emailSent ? (
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center justify-center gap-2 py-4 text-green-600 font-medium"
+            >
+              <CheckCircle2 className="w-5 h-5" />
+              <span>Email sent successfully!</span>
+            </motion.div>
+          ) : (
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-14 pl-10 rounded-2xl border-2 border-muted text-base"
+                  data-testid="input-email"
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendEmail()}
+                />
+              </div>
+              <Button 
+                onClick={handleSendEmail}
+                disabled={isSending}
+                className="h-14 px-6 rounded-2xl bg-secondary hover:bg-secondary/90 text-secondary-foreground font-heading font-bold"
+                data-testid="button-send-email"
+              >
+                {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+              </Button>
+            </div>
+          )}
           
           <Link href="/">
-            <Button variant="outline" className="w-full h-14 text-lg font-heading font-semibold rounded-2xl border-2 border-muted hover:bg-muted/50 hover:text-foreground">
+            <Button variant="outline" className="w-full h-14 text-lg font-heading font-semibold rounded-2xl border-2 border-muted hover:bg-muted/50 hover:text-foreground" data-testid="button-create-another">
               <RefreshCw className="mr-2 w-5 h-5" /> Create Another Story
             </Button>
           </Link>

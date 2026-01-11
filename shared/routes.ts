@@ -42,6 +42,19 @@ export const api = {
         200: z.any(),
         404: errorSchemas.notFound,
       },
+    },
+    sendEmail: {
+      method: 'POST' as const,
+      path: '/api/stories/:id/email',
+      input: z.object({
+        email: z.string().email()
+      }),
+      responses: {
+        200: z.object({ message: z.string() }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        500: errorSchemas.internal,
+      },
     }
   },
 };
