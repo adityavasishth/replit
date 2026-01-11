@@ -30,7 +30,7 @@ async function generateIllustration(description: string, childAge: number): Prom
     size: "1024x1024",
   });
   
-  return response.data[0]?.b64_json || "";
+  return response.data?.[0]?.b64_json || "";
 }
 
 export async function registerRoutes(
@@ -43,12 +43,24 @@ export async function registerRoutes(
       const input = api.stories.create.input.parse(req.body);
       
       const jobId = randomUUID();
-      const totalSteps = input.pageCount + 1;
+      const pageCount = input.pageCount ?? 20;
+      const totalSteps = pageCount + 1;
       jobStore.create(jobId, totalSteps);
       
       res.status(202).json({ jobId });
       
-      generateStoryAsync(jobId, input).catch(err => {
+      const asyncInput = {
+        childName: input.childName,
+        childAge: input.childAge,
+        hasSibling: input.hasSibling ?? null,
+        themeCategory: input.themeCategory,
+        specificProblem: input.specificProblem,
+        interests: input.interests ?? null,
+        tone: input.tone ?? null,
+        pageCount: pageCount
+      };
+      
+      generateStoryAsync(jobId, asyncInput).catch(err => {
         console.error("Async story generation failed:", err);
         jobStore.update(jobId, { 
           status: 'failed', 

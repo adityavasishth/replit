@@ -25,7 +25,6 @@ export const stories = pgTable("stories", {
 export const insertStorySchema = createInsertSchema(stories).omit({ 
   id: true, 
   createdAt: true,
-  storyContent: true
 });
 
 export type Story = typeof stories.$inferSelect;
