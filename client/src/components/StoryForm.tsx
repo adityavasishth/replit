@@ -44,10 +44,9 @@ export function StoryForm() {
       childName: "",
       childAge: 5,
       hasSibling: false,
-      themeCategory: "Behavioral guidance",
+      storyStyle: "gentle-guidance",
       specificProblem: "",
       interests: "",
-      tone: "Gentle & comforting",
       pageCount: 20,
     },
   });
@@ -140,7 +139,7 @@ export function StoryForm() {
                 <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-xl border-2 border-muted p-4 bg-white/50 dark:bg-background/50">
                   <FormControl>
                     <Checkbox
-                      checked={field.value}
+                      checked={field.value ?? false}
                       onCheckedChange={field.onChange}
                       className="data-[state=checked]:bg-accent data-[state=checked]:border-accent w-6 h-6 rounded-md"
                       data-testid="checkbox-has-sibling"
@@ -159,50 +158,33 @@ export function StoryForm() {
             />
           </motion.div>
 
-          <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <motion.div variants={item}>
             <FormField
               control={form.control}
-              name="themeCategory"
+              name="storyStyle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-heading text-lg">Theme Category</FormLabel>
+                  <FormLabel className="text-lg font-heading text-secondary-foreground bg-secondary px-3 py-1 rounded-full inline-flex items-center gap-2 w-fit mb-2">
+                    <BookOpen className="w-4 h-4" /> Story Style
+                  </FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-theme">
-                        <SelectValue placeholder="Select a theme" />
+                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-story-style">
+                        <SelectValue placeholder="Choose a style" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="rounded-xl border-2 border-muted">
-                      <SelectItem value="Behavioral guidance">Behavioral guidance</SelectItem>
-                      <SelectItem value="Motivation">Motivation & Courage</SelectItem>
-                      <SelectItem value="Imagination & curiosity">Imagination & Curiosity</SelectItem>
-                      <SelectItem value="Emotional regulation">Emotional Regulation</SelectItem>
+                      <SelectItem value="gentle-guidance">Gentle Guidance - Soft, comforting behavioral lessons</SelectItem>
+                      <SelectItem value="brave-adventure">Brave Adventure - Courage and overcoming fears</SelectItem>
+                      <SelectItem value="curious-explorer">Curious Explorer - Learning and discovery</SelectItem>
+                      <SelectItem value="playful-lessons">Playful Lessons - Silly fun with life lessons</SelectItem>
+                      <SelectItem value="calm-feelings">Calm Feelings - Emotional regulation and mindfulness</SelectItem>
+                      <SelectItem value="kind-heart">Kind Heart - Kindness, sharing and empathy</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="tone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="font-heading text-lg">Story Tone</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-12 rounded-xl border-2 border-muted bg-white dark:bg-background text-base" data-testid="select-tone">
-                        <SelectValue placeholder="Select a tone" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className="rounded-xl border-2 border-muted">
-                      <SelectItem value="Gentle & comforting">Gentle & comforting</SelectItem>
-                      <SelectItem value="Encouraging & motivating">Encouraging & motivating</SelectItem>
-                      <SelectItem value="Curious & imaginative">Curious & imaginative</SelectItem>
-                      <SelectItem value="Silly & playful">Silly & playful</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormDescription className="text-xs ml-1">
+                    This sets the theme and tone of your story
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -248,7 +230,8 @@ export function StoryForm() {
                         placeholder="e.g. Dinosaurs, Space, Cats, Trains" 
                         className="h-12 rounded-xl text-base border-2 border-muted bg-white dark:bg-background" 
                         data-testid="input-interests"
-                        {...field} 
+                        {...field}
+                        value={field.value ?? ""} 
                       />
                     </FormControl>
                     <FormMessage />

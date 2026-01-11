@@ -7,10 +7,9 @@ export const stories = pgTable("stories", {
   childName: text("child_name").notNull(),
   childAge: integer("child_age").notNull(),
   hasSibling: boolean("has_sibling").default(false),
-  themeCategory: text("theme_category").notNull(),
+  storyStyle: text("story_style").notNull().default("gentle-guidance"),
   specificProblem: text("specific_problem").notNull(),
   interests: text("interests"),
-  tone: text("tone").default("Gentle & comforting"),
   pageCount: integer("page_count").default(20),
   storyContent: jsonb("story_content").$type<{
     title: string;
